@@ -1,17 +1,8 @@
 from pathlib import Path
 
 frames = sorted(Path(__file__).parent.joinpath("frames").glob("frame_*.webp"))
-steps = []
-for i, f in enumerate(frames):
-    loading = "eager" if i == 0 else "lazy"
-    fetch = "high" if i == 0 else "auto"
-    steps.append(
-        f'      <div class="frame-step"><img src="frames/{f.name}" alt="" '
-        f'loading="{loading}" decoding="async" fetchpriority="{fetch}"></div>'
-    )
-
-frame_html = "\n".join(steps)
 frame_count = len(frames)
+first_frame = frames[0].name if frames else "frame_0000.webp"
 
 html = f"""<!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -24,6 +15,7 @@ html = f"""<!DOCTYPE html>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="frames/{first_frame}" as="image" type="image/webp">
 </head>
 <body>
   <a class="skip-link" href="#main">رفتن به محتوا</a>
@@ -41,7 +33,7 @@ html = f"""<!DOCTYPE html>
   <main id="main">
     <section class="hero" id="intro">
       <div class="hero__grid" aria-hidden="true"></div>
-      <div class="hero__content">
+      <div class="hero__content" data-parallax="0.08">
         <p class="eyebrow">استودیو معماری</p>
         <h1>فضا را<br><span>زنده</span> ببینید</h1>
         <p class="hero__lead">با اسکرول، هر فریم ویدیو به یک تصویر تبدیل می‌شود — سفری از خط تا حجم، از نور تا سایه.</p>
@@ -53,38 +45,48 @@ html = f"""<!DOCTYPE html>
       </div>
     </section>
 
-    <section class="scroll-stage" id="journey" style="--frame-count: {frame_count}">
-      <div class="frame-canvas" aria-label="انیمیشن معماری با اسکرول">
-{frame_html}
-      </div>
+    <section class="scroll-stage" id="journey" data-frame-count="{frame_count}" style="--frame-count: {frame_count}">
+      <div class="scroll-stage__pin">
+        <canvas id="frame-canvas" class="frame-canvas" aria-label="انیمیشن معماری با اسکرول"></canvas>
 
-      <div class="scroll-overlays">
-        <div class="scroll-overlays__inner">
-          <div class="overlay overlay--top" aria-hidden="true">
+        <div class="scroll-stage__shade" aria-hidden="true"></div>
+
+        <div class="parallax-grid" data-parallax="0.35" data-parallax-x="-1" aria-hidden="true"></div>
+
+        <div class="scroll-overlays">
+          <div class="overlay overlay--top" data-parallax="0.12" aria-hidden="true">
             <div class="overlay__line"></div>
             <p class="overlay__tag">فریم به فریم</p>
           </div>
 
-          <div class="caption caption--1">
+          <div class="frame-counter" data-parallax="0.18" aria-live="polite">
+            <span class="frame-counter__current">001</span>
+            <span class="frame-counter__sep">/</span>
+            <span class="frame-counter__total">{frame_count:03d}</span>
+          </div>
+
+          <div class="caption caption--1" data-parallax="0.22">
             <span class="caption__num">۰۱</span>
             <h2>خطوط اولیه</h2>
             <p>هر پروژه معماری با یک خط شروع می‌شود — ساده، دقیق، بی‌پرده.</p>
           </div>
 
-          <div class="caption caption--2">
+          <div class="caption caption--2" data-parallax="0.3" data-parallax-x="1">
             <span class="caption__num">۰۲</span>
             <h2>حجم و فضا</h2>
             <p>دیوارها نه مرز، بلکه ریتم هستند. نور، معمار خاموش فضاست.</p>
           </div>
 
-          <div class="caption caption--3">
+          <div class="caption caption--3" data-parallax="0.26">
             <span class="caption__num">۰۳</span>
             <h2>جزئیات</h2>
             <p>در مقیاس انسان، جزئیات معنا می‌گیرند — بافت، مصالح، اتصال.</p>
           </div>
 
-          <div class="progress" aria-hidden="true">
-            <div class="progress__bar"></div>
+          <div class="progress" data-parallax="0.1" aria-hidden="true">
+            <div class="progress__bar">
+              <div class="progress__bar-fill"></div>
+            </div>
             <span class="progress__label">پیشرفت نمایش</span>
           </div>
         </div>
@@ -100,17 +102,17 @@ html = f"""<!DOCTYPE html>
         </div>
 
         <div class="cards">
-          <article class="card card--parallax" style="--parallax: 0.15">
+          <article class="card">
             <span class="card__index">۱</span>
             <h3>فرم</h3>
             <p>هندسه‌ای که در سکوت سخن می‌گوید و در حرکت دیده می‌شود.</p>
           </article>
-          <article class="card card--parallax" style="--parallax: 0.25">
+          <article class="card">
             <span class="card__index">۲</span>
             <h3>نور</h3>
             <p>نور طبیعی، ماده‌ای است که هر ساعت فضا را بازنویسی می‌کند.</p>
           </article>
-          <article class="card card--parallax" style="--parallax: 0.35">
+          <article class="card">
             <span class="card__index">۳</span>
             <h3>مصالح</h3>
             <p>سنگ، چوب، شیشه — هر کدام حافظه‌ای از مکان و زمان.</p>
@@ -145,8 +147,10 @@ html = f"""<!DOCTYPE html>
   </main>
 
   <footer class="site-footer">
-    <p>© ۱۴۰۵ استودیو معماری — طراحی با HTML و CSS</p>
+    <p>© ۱۴۰۵ استودیو معماری</p>
   </footer>
+
+  <script src="scroll.js" defer></script>
 </body>
 </html>"""
 

@@ -1,4 +1,4 @@
-/* Architecture scroll experience — HTML + CSS only */
+/* Architecture scroll experience */
 
 :root {
   --ink: #141418;
@@ -7,13 +7,12 @@
   --stone: #8a8478;
   --copper: #c49a5c;
   --copper-dim: rgba(196, 154, 92, 0.35);
-  --mist: rgba(243, 239, 230, 0.88);
-  --shadow: rgba(20, 20, 24, 0.45);
+  --mist: rgba(243, 239, 230, 0.9);
+  --shadow: rgba(20, 20, 24, 0.5);
 
   --font: "Vazirmatn", Tahoma, sans-serif;
   --header-h: clamp(3.5rem, 8vw, 4.5rem);
-  --step-h: 0.45vh;
-  --scroll-length: calc(var(--frame-count, 192) * var(--step-h));
+  --scroll-per-frame: 14px;
 }
 
 *,
@@ -33,12 +32,6 @@ body {
   color: var(--parchment);
   background: var(--ink);
   line-height: 1.75;
-  overflow-x: hidden;
-}
-
-img {
-  max-width: 100%;
-  display: block;
 }
 
 a {
@@ -74,8 +67,13 @@ a {
   gap: 1rem;
   height: var(--header-h);
   padding-inline: clamp(1rem, 4vw, 3rem);
-  background: linear-gradient(to bottom, rgba(20, 20, 24, 0.85), transparent);
-  backdrop-filter: blur(6px);
+  background: linear-gradient(to bottom, rgba(20, 20, 24, 0.9), transparent);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.site-header > * {
+  pointer-events: auto;
 }
 
 .brand {
@@ -115,7 +113,7 @@ a {
   background:
     radial-gradient(ellipse 80% 60% at 70% 20%, rgba(196, 154, 92, 0.12), transparent 60%),
     linear-gradient(160deg, #1c1c22 0%, var(--ink) 55%, #0f0f12 100%);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .hero__grid {
@@ -130,12 +128,8 @@ a {
 }
 
 @keyframes grid-drift {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(clamp(40px, 8vw, 80px));
-  }
+  from { transform: translateY(0); }
+  to { transform: translateY(clamp(40px, 8vw, 80px)); }
 }
 
 .hero__content {
@@ -143,6 +137,7 @@ a {
   z-index: 1;
   max-width: 42rem;
   text-align: center;
+  will-change: transform;
 }
 
 .eyebrow {
@@ -151,7 +146,6 @@ a {
   font-weight: 500;
   letter-spacing: 0.2em;
   color: var(--copper);
-  text-transform: uppercase;
 }
 
 .hero h1 {
@@ -224,64 +218,67 @@ a {
 }
 
 @keyframes hint-pulse {
-  0%,
-  100% {
-    transform: scaleY(1);
-    opacity: 0.5;
-  }
-  50% {
-    transform: scaleY(1.2);
-    opacity: 1;
-  }
+  0%, 100% { transform: scaleY(1); opacity: 0.5; }
+  50% { transform: scaleY(1.2); opacity: 1; }
 }
 
-/* Scroll-driven frame sequence */
+/* Scroll-driven video section */
 
 .scroll-stage {
   position: relative;
-  view-timeline-name: --journey;
-  view-timeline-axis: block;
+  height: calc(100svh + var(--frame-count, 192) * var(--scroll-per-frame));
+}
+
+.scroll-stage__pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
 }
 
 .frame-canvas {
-  position: relative;
-  z-index: 1;
-}
-
-.frame-step {
-  height: var(--step-h);
-}
-
-.frame-step img {
-  position: sticky;
-  top: 0;
+  display: block;
   width: 100%;
-  height: 100svh;
+  height: 100%;
   object-fit: cover;
-  object-position: center;
+}
+
+.scroll-stage__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(20, 20, 24, 0.55) 0%, transparent 22%, transparent 72%, rgba(20, 20, 24, 0.65) 100%),
+    linear-gradient(to left, rgba(20, 20, 24, 0.25), transparent 40%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.parallax-grid {
+  position: absolute;
+  inset: -10%;
+  background-image:
+    linear-gradient(rgba(196, 154, 92, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(196, 154, 92, 0.12) 1px, transparent 1px);
+  background-size: clamp(48px, 10vw, 96px) clamp(48px, 10vw, 96px);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 20%, transparent 75%);
+  pointer-events: none;
+  z-index: 3;
+  will-change: transform;
 }
 
 .scroll-overlays {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   pointer-events: none;
 }
-
-.scroll-overlays__inner {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: hidden;
-}
-
-/* Overlays on scroll stage */
 
 .overlay {
   position: absolute;
   inset-inline: clamp(1rem, 4vw, 3rem);
-  pointer-events: none;
-  z-index: 5;
+  will-change: transform;
 }
 
 .overlay--top {
@@ -301,23 +298,44 @@ a {
   margin: 0;
   font-size: clamp(0.65rem, 1.5vw, 0.75rem);
   letter-spacing: 0.25em;
-  color: rgba(243, 239, 230, 0.7);
+  color: rgba(243, 239, 230, 0.85);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+.frame-counter {
+  position: absolute;
+  top: calc(var(--header-h) + 0.5rem);
+  inset-inline-start: clamp(1rem, 4vw, 3rem);
+  font-size: clamp(0.8rem, 2vw, 1rem);
+  font-weight: 300;
+  letter-spacing: 0.15em;
+  color: rgba(243, 239, 230, 0.9);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+  will-change: transform;
+}
+
+.frame-counter__current {
+  font-weight: 600;
+  color: var(--copper);
+}
+
+.frame-counter__sep {
+  margin-inline: 0.25rem;
+  opacity: 0.5;
 }
 
 .caption {
   position: absolute;
-  z-index: 6;
-  max-width: min(22rem, 85vw);
+  max-width: min(22rem, 88vw);
   padding: clamp(1rem, 3vw, 1.5rem);
   background: var(--mist);
   color: var(--ink);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
   border-inline-start: 3px solid var(--copper);
   box-shadow: 0 1rem 3rem var(--shadow);
   opacity: 0;
-  transform: translateY(1.5rem);
-  animation: caption-reveal linear both;
-  animation-timeline: --journey;
+  will-change: transform, opacity;
+  transition: opacity 0.15s linear;
 }
 
 .caption__num {
@@ -345,128 +363,63 @@ a {
 .caption--1 {
   bottom: clamp(5rem, 18vh, 10rem);
   inset-inline-start: clamp(1rem, 5vw, 4rem);
-  animation-range: cover 5% cover 28%;
 }
 
 .caption--2 {
   top: 50%;
   inset-inline-end: clamp(1rem, 5vw, 4rem);
-  transform: translateY(-50%) translateX(-1.5rem);
-  animation-name: caption-reveal-rtl;
-  animation-range: cover 30% cover 58%;
+  margin-top: -4rem;
 }
 
 .caption--3 {
   bottom: clamp(4rem, 14vh, 8rem);
   inset-inline-start: 50%;
-  transform: translateX(50%) translateY(1.5rem);
+  transform: translateX(50%);
   text-align: center;
   border-inline-start: none;
   border-top: 3px solid var(--copper);
-  animation-name: caption-reveal-center;
-  animation-range: cover 58% cover 92%;
-}
-
-@keyframes caption-reveal {
-  0% {
-    opacity: 0;
-    transform: translateY(1.5rem);
-  }
-  15%,
-  85% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-1rem);
-  }
-}
-
-@keyframes caption-reveal-rtl {
-  0% {
-    opacity: 0;
-    transform: translateY(-50%) translateX(-1.5rem);
-  }
-  15%,
-  85% {
-    opacity: 1;
-    transform: translateY(-50%) translateX(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-50%) translateX(1rem);
-  }
-}
-
-@keyframes caption-reveal-center {
-  0% {
-    opacity: 0;
-    transform: translateX(50%) translateY(1.5rem);
-  }
-  15%,
-  85% {
-    opacity: 1;
-    transform: translateX(50%) translateY(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(50%) translateY(-1rem);
-  }
 }
 
 .progress {
   position: absolute;
   bottom: clamp(1rem, 3vh, 2rem);
   inset-inline-end: clamp(1rem, 4vw, 3rem);
-  z-index: 7;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 0.5rem;
+  will-change: transform;
 }
 
 .progress__bar {
-  width: clamp(4rem, 12vw, 7rem);
+  width: clamp(5rem, 14vw, 8rem);
   height: 2px;
-  background: rgba(243, 239, 230, 0.2);
+  background: rgba(243, 239, 230, 0.25);
   overflow: hidden;
 }
 
-.progress__bar::after {
-  content: "";
-  display: block;
+.progress__bar-fill {
   width: 100%;
   height: 100%;
   background: var(--copper);
-  transform-origin: right center;
   transform: scaleX(0);
-  animation: progress-grow linear both;
-  animation-timeline: --journey;
+  transform-origin: right center;
+  will-change: transform;
 }
 
 .progress__label {
   font-size: 0.65rem;
   letter-spacing: 0.12em;
-  opacity: 0.55;
+  opacity: 0.75;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
-@keyframes progress-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Philosophy section */
+/* Philosophy */
 
 .philosophy {
   position: relative;
   padding: clamp(4rem, 12vw, 8rem) clamp(1.25rem, 5vw, 4rem);
-  background:
-    linear-gradient(180deg, var(--ink) 0%, #1a1a20 50%, var(--ink) 100%);
+  background: linear-gradient(180deg, var(--ink) 0%, #1a1a20 50%, var(--ink) 100%);
 }
 
 .philosophy__inner {
@@ -509,23 +462,6 @@ a {
 .card:hover {
   border-color: var(--copper);
   transform: translateY(-4px);
-}
-
-.card--parallax {
-  animation: card-parallax linear both;
-  animation-timeline: view(block);
-  animation-range: entry 0% cover 40%;
-}
-
-@keyframes card-parallax {
-  from {
-    transform: translateY(calc(var(--parallax, 0.2) * 80px));
-    opacity: 0.4;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
 }
 
 .card__index {
@@ -619,11 +555,11 @@ a {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Responsive adjustments */
+/* Responsive */
 
 @media (max-width: 768px) {
   :root {
-    --step-h: 0.55vh;
+    --scroll-per-frame: 18px;
   }
 
   .nav {
@@ -632,27 +568,31 @@ a {
 
   .caption--2 {
     top: auto;
-    bottom: clamp(8rem, 22vh, 12rem);
+    bottom: clamp(9rem, 24vh, 13rem);
     inset-inline-end: clamp(1rem, 4vw, 2rem);
-    transform: translateY(1.5rem);
-    animation-name: caption-reveal;
+    margin-top: 0;
   }
 
   .caption--3 {
     inset-inline-start: clamp(1rem, 4vw, 2rem);
-    transform: translateY(1.5rem);
+    transform: none;
     text-align: right;
-    animation-name: caption-reveal;
   }
 
   .overlay--top {
     display: none;
   }
+
+  .frame-counter {
+    top: auto;
+    bottom: clamp(1rem, 3vh, 2rem);
+    inset-inline-start: clamp(1rem, 4vw, 3rem);
+  }
 }
 
 @media (max-width: 480px) {
   :root {
-    --step-h: 0.65vh;
+    --scroll-per-frame: 22px;
   }
 
   .brand {
@@ -666,94 +606,22 @@ a {
 
 @media (min-width: 1200px) {
   :root {
-    --step-h: 0.38vh;
+    --scroll-per-frame: 12px;
   }
 }
-
-/* Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  .scroll-overlays {
-    position: relative;
-  }
-
-  .scroll-overlays__inner {
-    position: relative;
-    height: auto;
-    min-height: auto;
-  }
-
-  .frame-step {
-    display: none;
-  }
-
-  .frame-step:first-child {
-    display: block;
-    height: auto;
-  }
-
-  .frame-step:first-child img {
-    position: relative;
-    height: auto;
-    min-height: 60svh;
+  .hero__grid,
+  .scroll-hint__line {
+    animation: none;
   }
 
   .caption {
-    opacity: 1;
-    transform: none;
-    position: relative;
-    inset: auto;
-    margin: 1rem;
-  }
-
-  .caption--1,
-  .caption--2,
-  .caption--3 {
-    animation: none;
-  }
-}
-
-/* Fallback for browsers without scroll-driven animations */
-
-@supports not (animation-timeline: view()) {
-  .caption {
-    opacity: 1;
-    transform: none;
-  }
-
-  .caption--1 {
-    bottom: clamp(5rem, 18vh, 10rem);
-  }
-
-  .caption--2 {
-    top: 35%;
-  }
-
-  .caption--3 {
-    bottom: clamp(4rem, 14vh, 8rem);
-  }
-
-  .card--parallax {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .progress__bar,
-  .progress__bar::after {
-    animation: none;
-    transform: scaleX(1);
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
